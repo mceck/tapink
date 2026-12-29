@@ -77,6 +77,14 @@ final class ToolTests: XCTestCase {
         XCTAssertEqual(state.lineWidth, 10)
     }
 
+    func testBlurColorAlsoBlursShapeInterior() {
+        var state = ToolState()
+        state.fillColor = .systemRed
+        XCTAssertEqual(state.effectiveFillColor, .systemRed)
+        state.color = .blur
+        XCTAssertEqual(state.effectiveFillColor, .blur)
+    }
+
     func testColorPaletteIsNonEmptyWithNoDuplicates() {
         XCTAssertFalse(ToolState.colorPalette.isEmpty)
         XCTAssertEqual(ToolState.colorPalette.count, Set(ToolState.colorPalette).count, "duplicate swatches would make selectNextColor() get stuck cycling through fewer distinct colors than shown")

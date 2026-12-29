@@ -330,8 +330,7 @@ struct ToolbarView: View {
         Button {
             showColorPicker.toggle()
         } label: {
-            Circle()
-                .fill(Color(nsColor: coordinator.toolState.color))
+            ColorSwatch(color: coordinator.toolState.color)
                 .frame(width: 24, height: 24)
         }
         .buttonStyle(.plain)
@@ -364,7 +363,7 @@ struct ToolbarView: View {
         } label: {
             ZStack {
                 CheckerboardSwatchBackground()
-                Circle().fill(Color(nsColor: coordinator.toolState.fillColor))
+                ColorSwatch(color: coordinator.toolState.fillColor)
             }
             .frame(width: 18, height: 18)
             .clipShape(Circle())
@@ -600,6 +599,23 @@ struct ToolbarView: View {
     }
 }
 
+/// A palette color as a filled circle; blur has no color of its own, so it gets an icon.
+private struct ColorSwatch: View {
+    let color: NSColor
+
+    var body: some View {
+        Circle()
+            .fill(Color(nsColor: color))
+            .overlay {
+                if color == .blur {
+                    Image(systemName: "drop.fill")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundColor(.white)
+                }
+            }
+    }
+}
+
 private struct ColorPickerPopover: View {
     @ObservedObject var coordinator: DrawSessionCoordinator
 
@@ -609,8 +625,7 @@ private struct ColorPickerPopover: View {
         VStack(spacing: 12) {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(24)), count: 4), spacing: 10) {
                 ForEach(presets.indices, id: \.self) { index in
-                    Circle()
-                        .fill(Color(nsColor: presets[index]))
+                    ColorSwatch(color: presets[index])
                         .frame(width: 24, height: 24)
                         .onTapGesture { coordinator.setColor(presets[index]) }
                 }
@@ -655,8 +670,7 @@ private struct FillColorPickerPopover: View {
             LazyVGrid(columns: Array(repeating: GridItem(.fixed(24)), count: 4), spacing: 10) {
                 noFillSwatch
                 ForEach(presets.indices, id: \.self) { index in
-                    Circle()
-                        .fill(Color(nsColor: presets[index]))
+                    ColorSwatch(color: presets[index])
                         .frame(width: 24, height: 24)
                         .onTapGesture { coordinator.setFillColor(presets[index]) }
                 }

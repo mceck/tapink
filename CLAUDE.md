@@ -93,6 +93,11 @@ monitors** (they're all visible at once, so "undo" has one obvious meaning regar
 deliberate, since a full redraw is fine at realistic stroke counts. Only the in-progress stroke/shape draws
 on top during an active drag.
 
+**Blur "color":** `NSColor.blur` is a sentinel palette entry, never painted: `CanvasView` skips it and
+`BlurView` (a sibling *below* the canvas) uses those same objects as the mask of a live backdrop blur
+(private `CABackdropLayer`, since no public API offers an adjustable behind-window radius). Each overlay
+stacks frozen background → blur → canvas, so annotations are never blurred. Radius: `AppSettings.blurRadius`.
+
 ### Screenshot pipeline
 `Screenshot/ScreenshotService.swift` uses `ScreenCaptureKit`'s `SCScreenshotManager.captureImage` (not the
 legacy `CGWindowListCreateImage`). Captures the display under the cursor at shortcut time, excluding only

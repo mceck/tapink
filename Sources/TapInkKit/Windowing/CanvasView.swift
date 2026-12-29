@@ -7,6 +7,7 @@ public final class CanvasView: NSView {
     var screenID: ScreenID = 0
     weak var document: DrawingDocument?
     var toolProvider: (() -> ToolState)?
+    weak var blurView: BlurView?
     var onTextEditingBegin: (() -> Void)?
     var onTextEditingEnd: (() -> Void)?
     var onRegionSelected: ((CGRect) -> Void)?
@@ -54,7 +55,6 @@ public final class CanvasView: NSView {
     /// instead of adding a new object, and `render` knows to skip drawing the stale copy
     /// underneath the live edit view.
     private var editingTextID: UUID?
-    private var frozenBackgroundImage: NSImage?
 
     private var isSelectingRegion = false
     private var regionSelectionStart: CGPoint?
@@ -295,13 +295,6 @@ public final class CanvasView: NSView {
         return tinted
     }
 
-    // MARK: - Freeze background
-
-    func setFrozenBackground(_ image: NSImage?) {
-        frozenBackgroundImage = image
-        needsDisplay = true
-    }
-
     // MARK: - Region screenshot selection
 
     /// Puts (or takes) this canvas into crosshair drag-to-select mode, without
@@ -510,28 +503,34 @@ public final class CanvasView: NSView {
         }
         movingObjectIDs = []
         guard isDrawingInProgress else { return }
+        let finishedObject = inProgressObject
         isDrawingInProgress = false
+        currentStrokePoints = []
+        shapeStart = nil
+        shapeCurrent = nil
+        if let finishedObject { document?.add(finishedObject) }
+        needsDisplay = true
+    }
+
+    /// The stroke/shape being dragged out right now, exactly as it would be committed.
+    private var inProgressObject: DrawingObject? {
+        guard isDrawingInProgress else { return nil }
         switch tool.selectedTool {
         case .pen, .highlighter:
-            defer { currentStrokePoints = [] }
-            guard currentStrokePoints.count > 1 else { return }
-            let stroke = StrokeObject(
+            guard currentStrokePoints.count > 1 else { return nil }
+            return .stroke(StrokeObject(
                 screen: screenID, points: currentStrokePoints, color: tool.color,
                 width: tool.lineWidth, isHighlighter: tool.selectedTool == .highlighter
-            )
-            document?.add(.stroke(stroke))
+            ))
         case .shape:
-            defer { shapeStart = nil; shapeCurrent = nil }
-            guard let start = shapeStart, let end = shapeCurrent, start != end else { return }
-            let shape = ShapeObject(
+            guard let start = shapeStart, let end = shapeCurrent, start != end else { return nil }
+            return .shape(ShapeObject(
                 screen: screenID, kind: tool.selectedShape, startPoint: start,
-                endPoint: end, color: tool.color, width: tool.lineWidth, fillColor: tool.fillColor
-            )
-            document?.add(.shape(shape))
+                endPoint: end, color: tool.color, width: tool.lineWidth, fillColor: tool.effectiveFillColor
+            ))
         default:
-            break
+            return nil
         }
-        needsDisplay = true
     }
 
     /// Spotlight: a plain scroll (no modifier needed) resizes the spot, since it's the one tool
@@ -836,15 +835,25 @@ public final class CanvasView: NSView {
 
     // MARK: - Rendering
 
-    public override func draw(_ dirtyRect: NSRect) {
-        if let frozenBackgroundImage {
-            frozenBackgroundImage.draw(in: bounds)
-        } else {
-            NSColor.clear.set()
-            dirtyRect.fill()
-        }
+    private var visibleObjects: [DrawingObject] {
+        (document?.objects(for: screenID) ?? []) + [inProgressObject].compactMap { $0 }
+    }
 
-        document?.objects(for: screenID).forEach(render)
+    /// Keeps the blur underneath in step with every redraw of this canvas.
+    public override func viewWillDraw() {
+        super.viewWillDraw()
+        let usesBlur = visibleObjects.contains(where: \.usesBlur)
+        blurView?.isHidden = !usesBlur
+        if usesBlur {
+            blurView?.refresh(radius: AppSettings.shared.blurRadius)
+        }
+    }
+
+    public override func draw(_ dirtyRect: NSRect) {
+        NSColor.clear.set()
+        dirtyRect.fill()
+
+        drawObjects(blurred: false)
         drawSelectionHighlights()
 
         if isSelectingRegion {
@@ -858,19 +867,12 @@ public final class CanvasView: NSView {
         if isMarqueeSelecting {
             drawMarqueeSelection()
         }
+    }
 
-        if isDrawingInProgress {
-            switch tool.selectedTool {
-            case .pen, .highlighter:
-                drawStroke(points: currentStrokePoints, color: tool.color, width: tool.lineWidth, highlighter: tool.selectedTool == .highlighter)
-            case .shape:
-                if let start = shapeStart, let end = shapeCurrent {
-                    drawShape(kind: tool.selectedShape, start: start, end: end, color: tool.color, width: tool.lineWidth, fillColor: tool.fillColor)
-                }
-            default:
-                break
-            }
-        }
+    /// One pass over the drawing, painting only the parts that are (or aren't) `.blur`: the
+    /// non-blurred pass is this canvas's own content, the blurred one is `BlurView`'s mask.
+    func drawObjects(blurred: Bool) {
+        visibleObjects.forEach { render($0, blurred: blurred) }
     }
 
     /// A mid-fade stroke is erased by retracing the original drawing motion:
@@ -879,33 +881,36 @@ public final class CanvasView: NSView {
     /// fraction and the tip that vanishes last is where the pen lifted.
     /// Shapes and text have no draw direction to retrace, so they fade to
     /// transparent instead.
-    private func render(_ object: DrawingObject) {
+    private func render(_ object: DrawingObject, blurred: Bool) {
         // Being actively re-edited (see `beginEditingExistingText`) — the live `activeTextView`
         // subview is standing in for it, so drawing the stale committed copy underneath would
         // show two overlapping copies (and a mismatched one, once color/size are live-edited).
         guard object.id != editingTextID else { return }
         let fade = fadeProgressProvider?(object.id) ?? 0
-        guard fade < 1 else { return }
+        guard fade < 1, let context = NSGraphicsContext.current?.cgContext else { return }
+        context.saveGState()
+        defer { context.restoreGState() }
         switch object {
-        case .stroke(let stroke):
-            let points = fade > 0 ? StrokeGeometry.trailing(stroke.points, keepingFraction: 1 - fade) : stroke.points
-            drawStroke(points: points, color: stroke.color, width: stroke.width, highlighter: stroke.isHighlighter)
+        case .stroke(var stroke):
+            if fade > 0 { stroke.points = StrokeGeometry.trailing(stroke.points, keepingFraction: 1 - fade) }
+            drawStroke(stroke, blurred: blurred)
         case .shape(let shape):
-            let color = fade > 0 ? shape.color.withAlphaComponent(shape.color.alphaComponent * (1 - fade)) : shape.color
-            let fillColor = fade > 0 ? shape.fillColor.withAlphaComponent(shape.fillColor.alphaComponent * (1 - fade)) : shape.fillColor
-            drawShape(kind: shape.kind, start: shape.startPoint, end: shape.endPoint, color: color, width: shape.width, fillColor: fillColor)
+            context.setAlpha(1 - fade)
+            drawShape(shape, blurred: blurred)
         case .text(let text):
-            drawText(text, alpha: 1 - fade)
+            context.setAlpha(1 - fade)
+            drawText(text, blurred: blurred)
         }
     }
 
-    private func drawStroke(points: [CGPoint], color: NSColor, width: CGFloat, highlighter: Bool) {
-        guard points.count > 1 else { return }
-        let path = CanvasView.smoothedPath(through: points)
-        path.lineWidth = highlighter ? width * 3 : width
+    private func drawStroke(_ stroke: StrokeObject, blurred: Bool) {
+        guard stroke.points.count > 1, (stroke.color == .blur) == blurred else { return }
+        let path = CanvasView.smoothedPath(through: stroke.points)
+        path.lineWidth = stroke.isHighlighter ? stroke.width * 3 : stroke.width
         path.lineCapStyle = .round
         path.lineJoinStyle = .round
-        color.withAlphaComponent(highlighter ? 0.35 : 1.0).setStroke()
+        // A translucent mask would let the censored content show through.
+        stroke.color.withAlphaComponent(stroke.isHighlighter && !blurred ? 0.35 : 1).setStroke()
         path.stroke()
     }
 
@@ -951,18 +956,21 @@ public final class CanvasView: NSView {
         path.curve(to: end, controlPoint1: control1, controlPoint2: control2)
     }
 
-    private func drawShape(kind: ShapeKind, start: CGPoint, end: CGPoint, color: NSColor, width: CGFloat, fillColor: NSColor) {
-        let path = CanvasView.shapePath(kind: kind, start: start, end: end)
+    private func drawShape(_ shape: ShapeObject, blurred: Bool) {
+        let path = CanvasView.shapePath(kind: shape.kind, start: shape.startPoint, end: shape.endPoint)
         // Only rectangle/ellipse have an interior to fill — a line/arrow's path isn't closed,
         // so filling it would produce a nonsensical shape rather than nothing.
-        if (kind == .rectangle || kind == .ellipse), fillColor.alphaComponent > 0 {
-            fillColor.setFill()
+        if (shape.kind == .rectangle || shape.kind == .ellipse), shape.fillColor.alphaComponent > 0,
+           (shape.fillColor == .blur) == blurred {
+            shape.fillColor.setFill()
             path.fill()
         }
-        color.setStroke()
-        path.lineWidth = width
-        path.lineCapStyle = .round
-        path.stroke()
+        if (shape.color == .blur) == blurred {
+            shape.color.setStroke()
+            path.lineWidth = shape.width
+            path.lineCapStyle = .round
+            path.stroke()
+        }
     }
 
     /// Small enough to read as "softened corners" rather than a rounded-rect shape of its own;
@@ -1075,10 +1083,11 @@ public final class CanvasView: NSView {
         border.stroke()
     }
 
-    private func drawText(_ text: TextObject, alpha: CGFloat = 1) {
+    private func drawText(_ text: TextObject, blurred: Bool) {
+        guard (text.color == .blur) == blurred else { return }
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: text.fontSize),
-            .foregroundColor: text.color.withAlphaComponent(text.color.alphaComponent * alpha),
+            .foregroundColor: text.color,
         ]
         // `text.origin` is the bottom-left of the glyphs' bounding rect (see
         // `commitTextEditing`); in this non-flipped view, `draw(at:)` anchors its

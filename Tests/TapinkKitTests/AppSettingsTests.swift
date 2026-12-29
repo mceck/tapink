@@ -14,6 +14,7 @@ final class AppSettingsTests: XCTestCase {
     override func tearDown() {
         UserDefaults.standard.removeObject(forKey: "brushColorComponents")
         UserDefaults.standard.removeObject(forKey: "brushLineWidth")
+        UserDefaults.standard.removeObject(forKey: "blurRadius")
         UserDefaults.standard.removeObject(forKey: regionDestinationKey)
         UserDefaults.standard.removeObject(forKey: screenshotFolderKey)
         UserDefaults.standard.removeObject(forKey: hideFromDockKey)
@@ -40,6 +41,18 @@ final class AppSettingsTests: XCTestCase {
     func testBrushColorFallsBackToSystemYellowWhenUnset() {
         UserDefaults.standard.removeObject(forKey: "brushColorComponents")
         XCTAssertEqual(AppSettings.shared.brushColor, .systemYellow)
+    }
+
+    func testBlurColorSurvivesPersistence() {
+        AppSettings.shared.brushColor = .blur
+        XCTAssertEqual(AppSettings.shared.brushColor, .blur)
+    }
+
+    func testBlurRadiusDefaultsAndRoundTrips() {
+        UserDefaults.standard.removeObject(forKey: "blurRadius")
+        XCTAssertEqual(AppSettings.shared.blurRadius, 16)
+        AppSettings.shared.blurRadius = 30
+        XCTAssertEqual(AppSettings.shared.blurRadius, 30)
     }
 
     func testBrushLineWidthRoundTrips() {

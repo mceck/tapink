@@ -89,6 +89,14 @@ public enum DrawingTool: String, Codable, CaseIterable {
     }
 }
 
+public extension NSColor {
+    /// The palette's "blur" entry: not painted, but blurring the screen behind it (see
+    /// `BlurView`). A sentinel rather than a separate paint type so it flows through color
+    /// selection and persistence like any swatch; its components sit between 8-bit steps, so the
+    /// custom picker can't land on it. Opaque, so drawing with it yields a full-strength mask.
+    static let blur = NSColor(srgbRed: 0.5011, green: 0.5011, blue: 0.5011, alpha: 1)
+}
+
 public struct ToolState {
     public var selectedTool: DrawingTool = .pen
     public var selectedShape: ShapeKind = .rectangle
@@ -99,6 +107,9 @@ public struct ToolState {
     /// Only relevant while `.shape` is selected. Defaults to fully transparent, i.e. outline-only,
     /// matching every shape drawn before this existed.
     public var fillColor: NSColor = .clear
+
+    /// The fill new shapes get: a blurred shape censors its whole interior, not just its outline.
+    public var effectiveFillColor: NSColor { color == .blur ? .blur : fillColor }
 
     /// The tool active right before a temporary hold-to-move gesture forced `selectedTool` to
     /// `.move` (see `DrawSessionCoordinator.beginTemporaryMoveTool`); `nil` when the hold isn't
@@ -118,7 +129,7 @@ public struct ToolState {
     /// shortcut and the popover UI can never drift apart into two different lists.
     public static let colorPalette: [NSColor] = [
         .systemYellow, .systemRed, .systemOrange, .systemGreen,
-        .systemBlue, .systemPurple, .white, .black,
+        .systemBlue, .systemPurple, .white, .black, .blur,
     ]
 
     public init() {}

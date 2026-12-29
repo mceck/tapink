@@ -15,6 +15,7 @@ public final class OverlayWindowController: NSObject {
     public let canvasView: CanvasView
 
     private let panel: NSPanel
+    private let frozenBackgroundView: NSImageView
     private weak var coordinator: DrawSessionCoordinator?
     private var cancellable: AnyCancellable?
 
@@ -41,8 +42,22 @@ public final class OverlayWindowController: NSObject {
 
         let canvas = CanvasView(frame: NSRect(origin: .zero, size: screen.frame.size))
         canvas.autoresizingMask = [.width, .height]
-        panel.contentView = canvas
         self.canvasView = canvas
+
+        // Bottom to top: frozen background, blur, canvas — so the blur affects the frozen
+        // background exactly like the live screen, and never the annotations.
+        let frozenBackground = NSImageView(frame: canvas.frame)
+        frozenBackground.imageScaling = .scaleAxesIndependently
+        frozenBackground.autoresizingMask = canvas.autoresizingMask
+        self.frozenBackgroundView = frozenBackground
+        let blurView = BlurView(frame: canvas.frame) { [weak canvas] in canvas?.drawObjects(blurred: true) }
+        blurView.autoresizingMask = canvas.autoresizingMask
+        canvas.blurView = blurView
+
+        let content = NSView(frame: canvas.frame)
+        content.wantsLayer = true
+        content.subviews = [frozenBackground, blurView, canvas]
+        panel.contentView = content
 
         super.init()
 
@@ -92,7 +107,7 @@ public final class OverlayWindowController: NSObject {
     }
 
     public func setCanvasHidden(_ hidden: Bool) {
-        canvasView.isHidden = hidden
+        panel.contentView?.isHidden = hidden
         panel.ignoresMouseEvents = hidden
     }
 
@@ -109,7 +124,7 @@ public final class OverlayWindowController: NSObject {
     }
 
     public func setFrozenBackground(_ image: NSImage?) {
-        canvasView.setFrozenBackground(image)
+        frozenBackgroundView.image = image
     }
 
     public var windowNumber: Int { panel.windowNumber }

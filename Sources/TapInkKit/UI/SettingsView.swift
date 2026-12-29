@@ -35,6 +35,7 @@ struct SettingsView: View {
                             .monospacedDigit()
                     }
                 }
+                Slider(value: $model.blurRadius, in: 8...40) { Text("Blur intensity") }
                 Toggle("Start draw mode with sidebar hidden", isOn: $model.startWithSidebarHidden)
                 Picker("Hold to temporarily switch to Move", selection: $model.temporaryMoveToolModifier) {
                     ForEach(TemporaryMoveToolModifier.allCases, id: \.self) { modifier in
@@ -129,6 +130,9 @@ final class SettingsViewModel: ObservableObject {
     @Published var autofadeDelay: Double {
         didSet { AppSettings.shared.autofadeDelaySeconds = autofadeDelay }
     }
+    @Published var blurRadius: Double {
+        didSet { AppSettings.shared.blurRadius = blurRadius }
+    }
     @Published var startWithSidebarHidden: Bool {
         didSet { AppSettings.shared.startDrawModeWithSidebarHidden = startWithSidebarHidden }
     }
@@ -154,6 +158,7 @@ final class SettingsViewModel: ObservableObject {
         screenshotFolder = AppSettings.shared.screenshotSaveFolderPath
         regionScreenshotDestination = AppSettings.shared.regionScreenshotDestination
         autofadeDelay = AppSettings.shared.autofadeDelaySeconds
+        blurRadius = AppSettings.shared.blurRadius
         startWithSidebarHidden = AppSettings.shared.startDrawModeWithSidebarHidden
         temporaryMoveToolModifier = AppSettings.shared.temporaryMoveToolModifier
         recordCursorInVideos = AppSettings.shared.recordCursorInVideos

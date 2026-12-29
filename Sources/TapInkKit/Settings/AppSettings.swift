@@ -92,6 +92,7 @@ public final class AppSettings {
         static let brushColor = "brushColorComponents"
         static let shapeFillColor = "shapeFillColorComponents"
         static let brushLineWidth = "brushLineWidth"
+        static let blurRadius = "blurRadius"
         static let autofadeDelay = "autofadeDelaySeconds"
         static let startWithSidebarHidden = "startDrawModeWithSidebarHidden"
         static let recordCursor = "recordCursorInVideos"
@@ -240,6 +241,15 @@ public final class AppSettings {
             return stored > 0 ? CGFloat(stored) : 4
         }
         set { defaults.set(Double(newValue), forKey: Keys.brushLineWidth) }
+    }
+
+    /// Strength of the palette's blur, in points. The default makes body text unreadable.
+    public var blurRadius: Double {
+        get {
+            let stored = defaults.double(forKey: Keys.blurRadius)
+            return stored > 0 ? stored : 16
+        }
+        set { defaults.set(newValue, forKey: Keys.blurRadius) }
     }
 
     /// Which modifier, held alone, temporarily switches to the move tool (released reverts to

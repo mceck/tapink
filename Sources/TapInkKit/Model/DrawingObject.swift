@@ -80,6 +80,14 @@ public enum DrawingObject: Identifiable {
         }
     }
 
+    public var usesBlur: Bool {
+        switch self {
+        case .stroke(let object): return object.color == .blur
+        case .shape(let object): return object.color == .blur || object.fillColor == .blur
+        case .text(let object): return object.color == .blur
+        }
+    }
+
     /// A copy shifted by `delta`, preserving identity (`id` is a stored
     /// property, so struct copies keep it) — the move tool relies on that to
     /// keep dragging the same object across successive updates.
