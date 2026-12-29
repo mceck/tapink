@@ -160,6 +160,7 @@ Action | Default |
 | Line Shape | 3 |
 | Arrow Shape | 4 |
 | Next Color | N |
+| Next Alt Color (Shape Fill) | ⌃N |
 | Toggle Blur Color | B |
 | Spotlight Tool | F |
 | Text Tool | T |

@@ -52,6 +52,7 @@ final class ShortcutActionTests: XCTestCase {
             .toggleSidebar: "toggleSidebar",
             .hideSidebar: "hideSidebar",
             .nextColor: "nextColor",
+            .nextAltColor: "nextAltColor",
             .toggleBlur: "toggleBlur",
         ]
         XCTAssertEqual(expected.count, ShortcutAction.allCases.count, "a case was added or removed without updating this test")

@@ -376,7 +376,7 @@ struct ToolbarView: View {
         .popover(isPresented: $showFillColorPicker, arrowEdge: .trailing) {
             FillColorPickerPopover(coordinator: coordinator)
         }
-        .sidebarTooltip("Fill Color", coordinator: coordinator)
+        .sidebarTooltip("Fill Color (\(shortcutText(.nextAltColor)) cycles)", coordinator: coordinator)
     }
 
     // Mirrors the systemName used by each `toolButton`/`shapeButton` below, so

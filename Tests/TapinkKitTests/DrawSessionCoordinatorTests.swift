@@ -5,7 +5,25 @@ import AppKit
 final class DrawSessionCoordinatorTests: XCTestCase {
     override func tearDown() {
         UserDefaults.standard.removeObject(forKey: "brushColorComponents")
+        UserDefaults.standard.removeObject(forKey: "shapeFillColorComponents")
         super.tearDown()
+    }
+
+    func testNextFillColorCyclesThroughPaletteAndBackToNoFill() {
+        let coordinator = DrawSessionCoordinator()
+        coordinator.setShape(.rectangle)
+        coordinator.setFillColor(NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0))
+        for color in ToolState.colorPalette + [.clear] {
+            coordinator.selectNextFillColor()
+            XCTAssertEqual(coordinator.toolState.fillColor, color)
+        }
+    }
+
+    func testNextFillColorIsIgnoredOutsideShapeTool() {
+        let coordinator = DrawSessionCoordinator()
+        coordinator.setFillColor(.systemRed)
+        coordinator.selectNextFillColor()
+        XCTAssertEqual(coordinator.toolState.fillColor, .systemRed)
     }
 
     func testToggleBlurRestoresPreviousColor() {

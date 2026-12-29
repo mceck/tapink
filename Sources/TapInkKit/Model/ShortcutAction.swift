@@ -30,6 +30,7 @@ public enum ShortcutAction: String, Codable, CaseIterable {
     case toggleSidebar
     case hideSidebar
     case nextColor
+    case nextAltColor
     case toggleBlur
 
     public var isGlobal: Bool {
@@ -64,6 +65,7 @@ public enum ShortcutAction: String, Codable, CaseIterable {
         case .toggleSidebar: return "Toggle Sidebar"
         case .hideSidebar: return "Hide Sidebar"
         case .nextColor: return "Next Color"
+        case .nextAltColor: return "Next Alt Color (Shape Fill)"
         case .toggleBlur: return "Toggle Blur Color"
         }
     }

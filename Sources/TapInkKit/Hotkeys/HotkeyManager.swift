@@ -159,6 +159,7 @@ public final class HotkeyManager {
             (.freezeBackground, { coordinator.toggleFreezeBackground() }),
             (.toggleAutofade, { coordinator.toggleAutofade() }),
             (.nextColor, { coordinator.selectNextColor() }),
+            (.nextAltColor, { coordinator.selectNextFillColor() }),
             (.toggleBlur, { coordinator.toggleBlurColor() }),
             (.redo, { coordinator.document.redo() }),
             (.undo, { coordinator.document.undo() }),

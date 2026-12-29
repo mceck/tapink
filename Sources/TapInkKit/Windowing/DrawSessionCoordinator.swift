@@ -307,6 +307,17 @@ public final class DrawSessionCoordinator: ObservableObject {
         setColor(palette[(currentIndex + 1) % palette.count])
     }
 
+    /// Same as `selectNextColor()` for the shape fill, with "no fill" as the first stop. Only
+    /// while the shape tool is selected, since the fill is neither used nor shown otherwise.
+    public func selectNextFillColor() {
+        guard toolState.selectedTool == .shape else { return }
+        let fills = [.clear] + ToolState.colorPalette
+        // Anything not in the list counts as "no fill": a persisted `.clear` comes back as
+        // transparent sRGB, which doesn't compare equal to it.
+        let currentIndex = fills.firstIndex(of: toolState.fillColor) ?? 0
+        setFillColor(fills[(currentIndex + 1) % fills.count])
+    }
+
     /// Switches to the blur color, or back to whichever color was selected before it.
     public func toggleBlurColor() {
         setColor(toolState.color == .blur ? colorBeforeBlur : .blur)
