@@ -35,7 +35,7 @@ struct SettingsView: View {
                             .monospacedDigit()
                     }
                 }
-                Slider(value: $model.blurRadius, in: 8...40) { Text("Blur intensity") }
+                Slider(value: $model.blurRadius, in: 4...30) { Text("Blur intensity") }
                 Toggle("Start draw mode with sidebar hidden", isOn: $model.startWithSidebarHidden)
                 Picker("Hold to temporarily switch to Move", selection: $model.temporaryMoveToolModifier) {
                     ForEach(TemporaryMoveToolModifier.allCases, id: \.self) { modifier in

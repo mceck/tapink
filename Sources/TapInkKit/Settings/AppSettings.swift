@@ -243,11 +243,11 @@ public final class AppSettings {
         set { defaults.set(Double(newValue), forKey: Keys.brushLineWidth) }
     }
 
-    /// Strength of the palette's blur, in points. The default makes body text unreadable.
+    /// Strength of the palette's blur, in points.
     public var blurRadius: Double {
         get {
             let stored = defaults.double(forKey: Keys.blurRadius)
-            return stored > 0 ? stored : 16
+            return stored > 0 ? stored : 8
         }
         set { defaults.set(newValue, forKey: Keys.blurRadius) }
     }

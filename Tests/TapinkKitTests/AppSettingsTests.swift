@@ -50,7 +50,7 @@ final class AppSettingsTests: XCTestCase {
 
     func testBlurRadiusDefaultsAndRoundTrips() {
         UserDefaults.standard.removeObject(forKey: "blurRadius")
-        XCTAssertEqual(AppSettings.shared.blurRadius, 16)
+        XCTAssertEqual(AppSettings.shared.blurRadius, 8)
         AppSettings.shared.blurRadius = 30
         XCTAssertEqual(AppSettings.shared.blurRadius, 30)
     }
