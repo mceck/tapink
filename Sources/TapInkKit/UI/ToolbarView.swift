@@ -337,7 +337,7 @@ struct ToolbarView: View {
         .popover(isPresented: $showColorPicker, arrowEdge: .trailing) {
             ColorPickerPopover(coordinator: coordinator)
         }
-        .sidebarTooltip("Color (\(shortcutText(.nextColor)) cycles)", coordinator: coordinator)
+        .sidebarTooltip("Color (\(shortcutText(.nextColor)) cycles, \(shortcutText(.toggleBlur)) blurs)", coordinator: coordinator)
     }
 
     /// Fill only means anything for the shape tool, so its swatch only appears alongside the

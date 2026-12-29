@@ -96,5 +96,6 @@ extension ShortcutBinding {
         .toggleSidebar: ShortcutBinding(keyCode: UInt16(kVK_ANSI_W), modifiers: [.option]),
         .hideSidebar: ShortcutBinding(keyCode: UInt16(kVK_ANSI_W), modifiers: [.command]),
         .nextColor: ShortcutBinding(keyCode: UInt16(kVK_ANSI_N), modifiers: []),
+        .toggleBlur: ShortcutBinding(keyCode: UInt16(kVK_ANSI_B), modifiers: []),
     ]
 }

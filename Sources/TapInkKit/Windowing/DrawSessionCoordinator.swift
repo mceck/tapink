@@ -49,6 +49,9 @@ public final class DrawSessionCoordinator: ObservableObject {
     private var screenObserver: NSObjectProtocol?
     private var previouslyActiveApp: NSRunningApplication?
     private var toolBeforeSpotlight: DrawingTool?
+    /// What `toggleBlurColor()` goes back to; the default only matters when the app launches with
+    /// blur already selected.
+    private var colorBeforeBlur: NSColor = .systemYellow
     /// Which screen currently shows the persistent region-recording frame overlay (see
     /// `CanvasView.setActiveRecordingFrame`), so `stopRecording()` knows where to clear it.
     private var activeRegionRecordingScreenID: ScreenID?
@@ -281,6 +284,9 @@ public final class DrawSessionCoordinator: ObservableObject {
     }
 
     public func setColor(_ color: NSColor) {
+        if color == .blur, toolState.color != .blur {
+            colorBeforeBlur = toolState.color
+        }
         toolState.color = color
         AppSettings.shared.brushColor = color
     }
@@ -299,6 +305,11 @@ public final class DrawSessionCoordinator: ObservableObject {
         guard !palette.isEmpty else { return }
         let currentIndex = palette.firstIndex(where: { $0.isEqual(toolState.color) }) ?? -1
         setColor(palette[(currentIndex + 1) % palette.count])
+    }
+
+    /// Switches to the blur color, or back to whichever color was selected before it.
+    public func toggleBlurColor() {
+        setColor(toolState.color == .blur ? colorBeforeBlur : .blur)
     }
 
     public func setLineWidth(_ width: CGFloat) {

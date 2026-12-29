@@ -30,6 +30,7 @@ public enum ShortcutAction: String, Codable, CaseIterable {
     case toggleSidebar
     case hideSidebar
     case nextColor
+    case toggleBlur
 
     public var isGlobal: Bool {
         self == .activateDrawMode
@@ -63,6 +64,7 @@ public enum ShortcutAction: String, Codable, CaseIterable {
         case .toggleSidebar: return "Toggle Sidebar"
         case .hideSidebar: return "Hide Sidebar"
         case .nextColor: return "Next Color"
+        case .toggleBlur: return "Toggle Blur Color"
         }
     }
 }

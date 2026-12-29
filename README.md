@@ -160,6 +160,7 @@ Action | Default |
 | Line Shape | 3 |
 | Arrow Shape | 4 |
 | Next Color | N |
+| Toggle Blur Color | B |
 | Spotlight Tool | F |
 | Text Tool | T |
 | Move Tool | V |
